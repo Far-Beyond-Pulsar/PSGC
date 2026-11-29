@@ -66,12 +66,39 @@ pub(crate) const PN_NORMAL_MAP: (&str, &str) = (
     let duv2 = dpdy(uv);
     let dp2perp = cross(dp2, n);
     let dp1perp = cross(n, dp1);
-    let t = dp2perp * duv1.x + dp1perp * duv2.x;
-    let b = dp2perp * duv1.y + dp1perp * duv2.y;
+    // The solve for dP/du and dP/dv omits its determinant, whose sign turns
+    // with screen-space Y's direction, the face seen and mirrored UVs.
+    let handedness = select(1.0, -1.0, dot(dp1, dp2perp) < 0.0);
+    let t = (dp2perp * duv1.x + dp1perp * duv2.x) * handedness;
+    // Green points up the image, against V, which runs down it.
+    let b = -(dp2perp * duv1.y + dp1perp * duv2.y) * handedness;
     let scale = inverseSqrt(max(max(dot(t, t), dot(b, b)), 1.0e-20));
     return normalize(t * scale * tangent_normal.x + b * scale * tangent_normal.y + n * tangent_normal.z);
 }"#,
 );
+
+/// A colour with its alpha replaced: an emissive colour's alpha is its
+/// strength (the material output emits `rgb * a`).
+#[distributed_slice(SHADER_REGISTRY)]
+pub fn with_alpha() -> NodeMetadata {
+    NodeMetadata::new("with_alpha", NodeTypes::pure, "Texture")
+        .with_params(vec![
+            ParamInfo::new("color", "vec4<f32>"),
+            ParamInfo::new("alpha", "f32"),
+        ])
+        .with_return_type("vec4<f32>")
+        .with_source("vec4<f32>(color.rgb, alpha)")
+}
+
+/// A texel with its green channel inverted: turns a DirectX normal map (green
+/// down the image) into the OpenGL one `normal_map` decodes, and back.
+#[distributed_slice(SHADER_REGISTRY)]
+pub fn flip_green() -> NodeMetadata {
+    NodeMetadata::new("flip_green", NodeTypes::pure, "Texture")
+        .with_params(vec![ParamInfo::new("texel", "vec4<f32>")])
+        .with_return_type("vec4<f32>")
+        .with_source("vec4<f32>(texel.r, 1.0 - texel.g, texel.b, texel.a)")
+}
 
 /// A sampled tangent-space normal map as a world-space normal (`vec3<f32>`),
 /// ready for a `fragment_output` `normal` pin. Wire a `sample_texture` result
