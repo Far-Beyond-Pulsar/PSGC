@@ -172,6 +172,10 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
                 code.push_str("    @location(0) uv: vec2<f32>,\n");
                 code.push_str("    @location(1) normal: vec3<f32>,\n");
                 code.push_str("    @location(2) world_pos: vec3<f32>,\n");
+                // Where the view is and where the object sits, in world space as `world_pos`:
+                // what the `camera_vector` and `object_position` nodes read. The host provides both.
+                code.push_str("    @location(3) camera_pos: vec3<f32>,\n");
+                code.push_str("    @location(4) object_pos: vec3<f32>,\n");
                 code.push_str(&format!(") -> {} {{\n", struct_name));
             }
             ShaderStage::Vertex => {
@@ -242,11 +246,22 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
             } else {
                 let mut args = Vec::with_capacity(node_meta.params.len());
                 for param in &node_meta.params {
-                    args.push(self.generate_input_expression(
+                    let mut arg = self.generate_input_expression(
                         node_id,
                         &param.name,
                         &param.param_type,
-                    )?);
+                    )?;
+                    // A constant scalar is written as a concrete f32: an abstract literal that
+                    // reaches a `let` (`let v = mix(0.0, 1.0, 0.5)`) has no concrete type.
+                    if param.param_type == "f32"
+                        && !matches!(
+                            self.data_resolver.get_input_source(node_id, &param.name),
+                            Some(DataSource::Connection { .. })
+                        )
+                    {
+                        arg = format!("f32({arg})");
+                    }
+                    args.push(arg);
                 }
                 expand_function_source(&node_meta.function_source, &node_meta.params, &args)
             };
