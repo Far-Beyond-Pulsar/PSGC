@@ -25,5 +25,5 @@ pub fn rotator() -> NodeMetadata {
             ParamInfo::new("angle", "f32"),
         ])
         .with_return_type("vec2<f32>")
-        .with_source("let c = cos(angle); let s = sin(angle); let d = uv - center; center + vec2<f32>(d.x * c - d.y * s, d.x * s + d.y * c)")
+        .with_source("center + mat2x2<f32>(cos(angle), sin(angle), -sin(angle), cos(angle)) * (uv - center)")
 }

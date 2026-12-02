@@ -23,14 +23,14 @@ pub fn world_position() -> NodeMetadata {
 pub fn object_position() -> NodeMetadata {
     NodeMetadata::new("object_position", NodeTypes::pure, "Coordinates")
         .with_return_type("vec3<f32>")
-        .with_source("(uniforms.model * vec4<f32>(0.0, 0.0, 0.0, 1.0)).xyz")
+        .with_source("object_pos")
 }
 
 #[distributed_slice(SHADER_REGISTRY)]
 pub fn camera_vector() -> NodeMetadata {
     NodeMetadata::new("camera_vector", NodeTypes::pure, "Coordinates")
         .with_return_type("vec3<f32>")
-        .with_source("normalize(uniforms.view_proj[3].xyz - world_pos)")
+        .with_source("normalize(camera_pos - world_pos)")
 }
 
 #[distributed_slice(SHADER_REGISTRY)]
