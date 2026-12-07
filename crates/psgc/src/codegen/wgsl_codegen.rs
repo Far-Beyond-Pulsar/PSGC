@@ -177,6 +177,9 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
                 code.push_str("    @location(3) camera_pos: vec3<f32>,\n");
                 code.push_str("    @location(4) object_pos: vec3<f32>,\n");
                 code.push_str(&format!(") -> {} {{\n", struct_name));
+                // The second UV set: the standalone shader has one set; a host that has two
+                // (the material graph's) rebinds this line to its own.
+                code.push_str("    let uv1 = uv;\n");
             }
             ShaderStage::Vertex => {
                 let struct_name = "VertexOutput";
@@ -438,6 +441,7 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
         match (self.stage, node_type) {
             (ShaderStage::Fragment, "frag_position") => "frag_coord".to_string(),
             (ShaderStage::Fragment, "frag_uv") => "uv".to_string(),
+            (ShaderStage::Fragment, "frag_uv1") => "uv1".to_string(),
             (ShaderStage::Fragment, "frag_normal") => "normal".to_string(),
             (_, "time") => "uniforms.time".to_string(),
             _ => default_value_for_type(return_type),

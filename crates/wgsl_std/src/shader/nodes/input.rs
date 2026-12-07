@@ -56,6 +56,15 @@ pub fn frag_uv() -> NodeMetadata {
         .with_source("frag_uv")
 }
 
+/// The mesh's second UV set (`texCoord: 1` of a glTF texture). A drawer without
+/// a second set (the standalone preview) reads the first.
+#[distributed_slice(SHADER_REGISTRY)]
+pub fn frag_uv1() -> NodeMetadata {
+    NodeMetadata::new("frag_uv1", NodeTypes::pure, "Input")
+        .with_return_type("vec2<f32>")
+        .with_source("frag_uv1")
+}
+
 #[distributed_slice(SHADER_REGISTRY)]
 pub fn frag_normal() -> NodeMetadata {
     NodeMetadata::new("frag_normal", NodeTypes::pure, "Input")
