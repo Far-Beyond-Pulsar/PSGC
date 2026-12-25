@@ -384,9 +384,13 @@ mod tests {
             "voronoi_2d", "voronoi_3d", "fbm_2d", "fbm_3d",
             "turbulence_2d", "turbulence_3d", "ridged_2d", "ridged_3d",
         ];
-        assert_eq!(noise.len(), expected.len(), "exactly 16 Noise nodes");
+        // Each has a `_texture_` twin beside it (`white_noise_2d`, `white_noise_texture_2d`).
+        assert_eq!(noise.len(), 2 * expected.len(), "16 Noise nodes and their textures");
         for name in expected {
-            assert!(noise.iter().any(|n| n.name == name), "missing node: {name}");
+            let (kind, dimension) = name.rsplit_once('_').unwrap();
+            for name in [name.to_string(), format!("{kind}_texture_{dimension}")] {
+                assert!(noise.iter().any(|n| n.name == name), "missing node: {name}");
+            }
         }
         for name in ["vec3_x", "vec3_y", "vec3_z"] {
             assert!(provider.get_node_metadata(name).is_some(), "missing vector node: {name}");
