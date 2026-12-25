@@ -13,9 +13,19 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: psgc
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        path: psgc
+    # The workspace takes Graphy from `../graphy`, as inside Pulsar-Native.
+    - uses: actions/checkout@v4
+      with:
+        repository: Far-Beyond-Pulsar/Graphy
+        path: graphy
     - name: Build
       run: cargo build --verbose
     - name: Run tests
