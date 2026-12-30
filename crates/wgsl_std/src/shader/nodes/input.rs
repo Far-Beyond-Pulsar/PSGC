@@ -31,6 +31,9 @@ pub fn vertex_uv() -> NodeMetadata {
         .with_source("vertex_uv")
 }
 
+/// The colour painted on the mesh's vertices, blended across the triangle:
+/// linear red, green and blue, and alpha. White where nothing is painted, and
+/// in the standalone preview, which has no mesh of its own.
 #[distributed_slice(SHADER_REGISTRY)]
 pub fn vertex_color() -> NodeMetadata {
     NodeMetadata::new("vertex_color", NodeTypes::pure, "Input")
