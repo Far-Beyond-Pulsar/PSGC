@@ -180,6 +180,9 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
                 // The second UV set: the standalone shader has one set; a host that has two
                 // (the material graph's) rebinds this line to its own.
                 code.push_str("    let uv1 = uv;\n");
+                // The mesh's vertex colour, white here: a host whose meshes have one
+                // rebinds this line too.
+                code.push_str("    let vertex_color = vec4<f32>(1.0);\n");
             }
             ShaderStage::Vertex => {
                 let struct_name = "VertexOutput";
@@ -442,6 +445,7 @@ impl<'a, P: NodeMetadataProvider> WGSLCodeGenerator<'a, P> {
             (ShaderStage::Fragment, "frag_position") => "frag_coord".to_string(),
             (ShaderStage::Fragment, "frag_uv") => "uv".to_string(),
             (ShaderStage::Fragment, "frag_uv1") => "uv1".to_string(),
+            (ShaderStage::Fragment, "vertex_color") => "vertex_color".to_string(),
             (ShaderStage::Fragment, "frag_normal") => "normal".to_string(),
             (_, "time") => "uniforms.time".to_string(),
             _ => default_value_for_type(return_type),
@@ -653,6 +657,45 @@ mod helper_emission_tests {
                 "{helper} must precede @fragment"
             );
         }
+    }
+
+    /// The node reads the entry's binding, which a host replaces with its mesh's
+    /// colour, and not the zero of an input nobody provides.
+    #[test]
+    fn a_fragment_reads_the_vertex_colour_its_host_binds() {
+        let provider = TestProvider::new(vec![
+            NodeMetadata::new("fragment_output", NodeTypes::pure, "Output")
+                .with_params(vec![graphy::ParamInfo::new("color", "vec4<f32>")])
+                .with_return_type("vec4<f32>")
+                .with_source("color"),
+            NodeMetadata::new("vertex_color", NodeTypes::pure, "Input")
+                .with_return_type("vec4<f32>")
+                .with_source("vertex_color"),
+        ]);
+        let pin = |id: &str, name: &str, way| {
+            let kind = DataType::Data(crate::TypeInfo::new("vec4<f32>"));
+            PinInstance::new(id, Pin::new(id, name, kind, way))
+        };
+        let mut graph = GraphDescription::new("painted");
+        let mut paint = NodeInstance::new("paint", "vertex_color", Position { x: 0.0, y: 0.0 });
+        paint.outputs.push(pin("paint_result", "result", PinType::Output));
+        graph.add_node(paint);
+        let mut out = NodeInstance::new("out", "fragment_output", Position { x: 0.0, y: 0.0 });
+        out.inputs.push(pin("out_color", "color", PinType::Input));
+        graph.add_node(out);
+        graph.add_connection(Connection::new(
+            "paint",
+            "paint_result",
+            "out",
+            "out_color",
+            ConnectionType::Data,
+        ));
+        let wgsl = generate(&graph, &provider);
+        assert_eq!(
+            wgsl.matches("let vertex_color = vec4<f32>(1.0);").count(),
+            1
+        );
+        assert!(wgsl.matches("vertex_color").count() >= 2, "{wgsl}");
     }
 
     #[test]
